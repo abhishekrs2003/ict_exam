@@ -1,0 +1,51 @@
+<!-- templates/top_donor.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Top Donor by Country</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; max-width:800px; }
+    label, select, button { display:block; margin-top:10px; }
+    #result { margin-top:20px; padding:12px; border:1px solid #ddd; background:#f8f8f8; }
+  </style>
+</head>
+<body>
+  <h1>Which country has given the most points to ... ?</h1>
+
+  <label for="recipient">Select recipient country</label>
+  <select id="recipient">
+    <option value="">-- choose --</option>
+    {% for c in countries %}
+    <option value="{{ c }}">{{ c }}</option>
+    {% endfor %}
+  </select>
+
+  <button id="btn">Show top donor</button>
+
+  <div id="result" hidden>
+    <h3>Result</h3>
+    <p id="msg">-</p>
+    <pre id="rank"></pre>
+  </div>
+
+  <script>
+    document.getElementById("btn").addEventListener("click", async () => {
+      const recipient = document.getElementById("recipient").value;
+      if (!recipient) return alert("Please select a country");
+      const resp = await fetch(`/api/top-donor?recipient=${encodeURIComponent(recipient)}`);
+      const data = await resp.json();
+      const resDiv = document.getElementById("result");
+      if (!resp.ok) {
+        document.getElementById("msg").textContent = "Error: " + (data.error || JSON.stringify(data));
+        document.getElementById("rank").textContent = "";
+      } else {
+        document.getElementById("msg").textContent = `The country that has given the most points to ${data.recipient} is ${data.top_donor} — ${data.points} total points.`;
+        document.getElementById("rank").textContent = "Top donors (descending):\n" + data.ranking.map(r => `${r['${donor_col}'] || r[Object.keys(r)[0]]}: ${r.total_points || r['total_points']}`).join("\n");
+      }
+      resDiv.hidden = false;
+    });
+  </script>
+</body>
+</html>
