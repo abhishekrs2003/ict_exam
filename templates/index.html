@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Eurovision Points Predictor</title>
+  <style>
+    body { font-family: Arial, Helvetica, sans-serif; margin: 20px; max-width: 850px; }
+    label { display:block; margin-top:10px; font-weight:600; }
+    input, select { width:100%; padding:8px; margin-top:4px; box-sizing:border-box; }
+    .row { display:flex; gap:16px; }
+    .col { flex:1; }
+    button { margin-top:16px; padding:10px 16px; }
+    #result { margin-top:18px; padding:12px; border:1px solid #ddd; background:#f9f9f9; }
+  </style>
+</head>
+<body>
+  <h1>Eurovision Points Predictor</h1>
+  <p>Enter song features below and click Predict.</p>
+
+  <form id="predict-form">
+    <div class="row">
+      <div class="col">
+        <label for="danceability">danceability</label>
+        <input type="number" step="0.01" id="danceability" name="danceability" value="0.6" />
+      </div>
+      <div class="col">
+        <label for="speechiness">speechiness</label>
+        <input type="number" step="0.01" id="speechiness" name="speechiness" value="0.05" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <label for="tempo">tempo (BPM)</label>
+        <input type="number" step="0.1" id="tempo" name="tempo" value="120" />
+      </div>
+      <div class="col">
+        <label for="energy">energy</label>
+        <input type="number" step="0.01" id="energy" name="energy" value="0.7" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <label for="liveness">liveness</label>
+        <input type="number" step="0.01" id="liveness" name="liveness" value="0.12" />
+      </div>
+      <div class="col">
+        <label for="acousticness">acousticness</label>
+        <input type="number" step="0.01" id="acousticness" name="acousticness" value="0.10" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col">
+        <label for="duration">duration (seconds)</label>
+        <input type="number" step="0.1" id="duration" name="duration" value="180" />
+      </div>
+      <div class="col">
+        <label for="year">Year</label>
+        <input type="number" id="year" name="year" value="2024" />
+      </div>
+    </div>
+
+    <label for="country">Country</label>
+    <input type="text" id="country" name="Country" placeholder="e.g., Sweden" />
+
+    <label for="is_final">Is Final</label>
+    <select id="is_final" name="Is.Final">
+      <option value="0">No</option>
+      <option value="1">Yes</option>
+    </select>
+
+    <button type="submit">Predict</button>
+  </form>
+
+  <div id="result" hidden>
+    <strong>Predictions:</strong>
+    <pre id="pred-text">-</pre>
+  </div>
+
+  <script>
+    const form = document.getElementById('predict-form');
+    const resultDiv = document.getElementById('result');
+    const predText = document.getElementById('pred-text');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Build input object from form fields (keys should match what the preprocessor expects)
+      const payload = {};
+      const elements = form.elements;
+      for (let i=0; i<elements.length; i++){
+        const el = elements[i];
+        if (!el.name) continue;
+        // convert numeric inputs to numbers
+        const numTypes = ['number'];
+        if (numTypes.includes(el.type)) {
+          payload[el.name] = el.value === '' ? null : Number(el.value);
+        } else {
+          payload[el.name] = el.value;
+        }
+      }
+
+      // POST to /predict
+      try {
+        const resp = await fetch('/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          predText.textContent = 'Error: ' + (data.error || JSON.stringify(data));
+        } else {
+          predText.textContent = JSON.stringify(data.predictions, null, 2);
+        }
+        resultDiv.hidden = false;
+      } catch (err) {
+        predText.textContent = 'Request failed: ' + err;
+        resultDiv.hidden = false;
+      }
+    });
+  </script>
+</body>
+</html>
